@@ -1,5 +1,5 @@
-name: career_ai_app
-description: CareerAI mobile app client for the existing API.
+name: noesis
+description: Noesis career guidance app.
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -20,3 +20,6 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/images/noesis_mark.png
+    - assets/images/noesis_wordmark.png

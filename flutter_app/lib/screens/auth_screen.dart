@@ -159,7 +159,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       ),
                       const Spacer(),
                       const Text(
-                        'CareerAI',
+                        'Noesis',
                         style: TextStyle(
                           color: AppTheme.accentDark,
                           fontWeight: FontWeight.w700,
@@ -175,18 +175,19 @@ class _AuthScreenState extends State<AuthScreen> {
                     children: [
                       Center(
                         child: Container(
-                          width: 49,
-                          height: 49,
+                          width: 64,
+                          height: 64,
                           decoration: BoxDecoration(
                             color: AppTheme.lavender,
                             borderRadius: BorderRadius.circular(16),
                           ),
-                          child: Icon(
-                            _signup
-                                ? Icons.person_add_alt_rounded
-                                : Icons.lock_open_rounded,
-                            size: 23,
-                            color: AppTheme.accentDark,
+                          child: Padding(
+                            padding: const EdgeInsets.all(8),
+                            child: Image.asset(
+                              'assets/images/noesis_mark.png',
+                              fit: BoxFit.contain,
+                              filterQuality: FilterQuality.high,
+                            ),
                           ),
                         ),
                       ),

@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
@@ -9,11 +8,11 @@ class ApiService {
   ApiService({http.Client? client}) : _client = client ?? http.Client();
 
   static const _configuredBaseUrl = String.fromEnvironment('API_BASE_URL');
-  static String get _baseUrl => _configuredBaseUrl.isNotEmpty
-      ? _configuredBaseUrl
-      : kIsWeb
-          ? 'http://localhost:5000'
-          : 'http://10.0.2.2:5000';
+  static const _deployedBaseUrl = 'http://187.127.204.45/career-advisor';
+  static String get _baseUrl => (_configuredBaseUrl.isNotEmpty
+          ? _configuredBaseUrl
+          : _deployedBaseUrl)
+      .replaceFirst(RegExp(r'/+$'), '');
   static const _storage = FlutterSecureStorage();
   final http.Client _client;
 
@@ -147,7 +146,7 @@ class ApiService {
       throw ApiException('The server at $_baseUrl took too long to respond.');
     } on http.ClientException {
       throw ApiException(
-        'Cannot connect to the server at $_baseUrl. Make sure the backend is running on port 5000.',
+        'Cannot connect to the API at $_baseUrl. Check that the deployed backend is reachable.',
       );
     }
     final decoded = jsonDecode(response.body);
@@ -188,7 +187,7 @@ class ApiService {
       throw ApiException('The server at $_baseUrl took too long to respond.');
     } on http.ClientException {
       throw ApiException(
-        'Cannot connect to the server at $_baseUrl. Make sure the backend is running on port 5000.',
+        'Cannot connect to the API at $_baseUrl. Check that the deployed backend is reachable.',
       );
     }
 

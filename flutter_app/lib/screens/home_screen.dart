@@ -171,7 +171,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   Row(children: [
                     const _BrandMark(),
                     const SizedBox(width: 10),
-                    const Text('CareerAI',
+                    const Text('Noesis',
                         style: TextStyle(
                             fontSize: 21,
                             color: AppTheme.accent,
@@ -264,7 +264,7 @@ class _HomeScreenState extends State<HomeScreen> {
         title: const Row(children: [
           _BrandMark(),
           SizedBox(width: 10),
-          Text('CareerAI',
+          Text('Noesis',
               style: TextStyle(
                   color: AppTheme.accent, fontWeight: FontWeight.w700)),
         ]),
@@ -520,7 +520,7 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Sign out of CareerAI',
+              const Text('Sign out of Noesis',
                   style: TextStyle(
                       color: AppTheme.ink,
                       fontSize: 15,
@@ -593,7 +593,7 @@ class _ConfirmSignOutDialog extends StatelessWidget {
                     color: Color(0xFFC94359), size: 24),
               ),
               const SizedBox(height: 15),
-              const Text('Sign out of CareerAI?',
+              const Text('Sign out of Noesis?',
                   style: TextStyle(
                       color: AppTheme.ink,
                       fontSize: 19,
@@ -1095,20 +1095,25 @@ class _BrandMark extends StatelessWidget {
   const _BrandMark();
 
   @override
-  Widget build(BuildContext context) => Container(
-        width: 38,
-        height: 38,
-        decoration: BoxDecoration(
-            color: AppTheme.accent,
-            borderRadius: BorderRadius.circular(14),
-            boxShadow: [
-              BoxShadow(
-                  color: AppTheme.accent.withValues(alpha: .25),
-                  blurRadius: 13,
-                  offset: const Offset(0, 5))
-            ]),
-        child: const Icon(Icons.auto_awesome_rounded,
-            color: Colors.white, size: 20),
+  Widget build(BuildContext context) => Image.asset(
+        'assets/images/noesis_mark.png',
+        width: 40,
+        height: 40,
+        fit: BoxFit.contain,
+        filterQuality: FilterQuality.high,
+        errorBuilder: (context, error, stackTrace) => const SizedBox(
+          width: 40,
+          height: 40,
+          child: Center(
+            child: Text(
+              'Noesis',
+              style: TextStyle(
+                color: AppTheme.accent,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ),
       );
 }
 
@@ -1500,7 +1505,7 @@ class _CareerActivityCard extends StatelessWidget {
               const SizedBox(width: 8),
               const Expanded(
                 child: Text(
-                  'CareerAI uses your skills and interests to suggest career directions, roles, and practical next steps.',
+                  'Noesis uses your skills and interests to suggest career directions, roles, and practical next steps.',
                   style: TextStyle(
                     color: AppTheme.muted,
                     fontSize: 10.5,
