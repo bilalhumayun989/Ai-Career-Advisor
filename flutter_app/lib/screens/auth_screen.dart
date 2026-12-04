@@ -83,8 +83,9 @@ class _AuthScreenState extends State<AuthScreen> {
     } catch (_) {
       if (mounted) {
         setState(() {
-          _message =
-              'Could not reach the server. Check your API address and connection.';
+          _message = _signup
+              ? 'Could not complete account creation. Please try again.'
+              : 'Sign-in failed unexpectedly. Please try again.';
           _messageIsSuccess = false;
         });
       }

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
@@ -13,7 +14,9 @@ class ApiService {
           ? _configuredBaseUrl
           : _deployedBaseUrl)
       .replaceFirst(RegExp(r'/+$'), '');
-  static const _storage = FlutterSecureStorage();
+  static const _storage = FlutterSecureStorage(
+    aOptions: AndroidOptions(encryptedSharedPreferences: true),
+  );
   final http.Client _client;
 
   Uri _uri(String path) => Uri.parse('$_baseUrl$path');
@@ -41,7 +44,13 @@ class ApiService {
       'password': password,
     });
     final token = response['token'];
-    if (token is String) {
+    if (token is! String || token.isEmpty) {
+      throw const ApiException(
+        'The API accepted the login request but did not return a session token.',
+      );
+    }
+
+    try {
       await _storage.write(key: 'auth_token', value: token);
       final user = response['user'];
       if (user is Map) {
@@ -49,6 +58,10 @@ class ApiService {
         await _storage.write(
             key: 'user_email', value: user['email']?.toString());
       }
+    } on PlatformException catch (error) {
+      throw ApiException(
+        'The login succeeded, but this device could not securely save your session (${error.code}). Clear Noesis app storage and try again.',
+      );
     }
     return response;
   }
@@ -149,9 +162,7 @@ class ApiService {
         'Cannot connect to the API at $_baseUrl. Check that the deployed backend is reachable.',
       );
     }
-    final decoded = jsonDecode(response.body);
-    final data =
-        decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
+    final data = _decodeResponse(response.body);
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw ApiException(
         data['message']?.toString() ??
@@ -191,9 +202,7 @@ class ApiService {
       );
     }
 
-    final decoded = jsonDecode(response.body);
-    final data =
-        decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
+    final data = _decodeResponse(response.body);
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw ApiException(
         data['message']?.toString() ??
@@ -201,6 +210,21 @@ class ApiService {
       );
     }
     return data;
+  }
+
+  Map<String, dynamic> _decodeResponse(String body) {
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(body);
+    } on FormatException {
+      throw const ApiException(
+        'The API returned an invalid response. Check the server or proxy configuration.',
+      );
+    }
+    if (decoded is! Map<String, dynamic>) {
+      throw const ApiException('The API returned an unexpected response.');
+    }
+    return decoded;
   }
 }
 
