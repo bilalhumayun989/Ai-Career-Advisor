@@ -61,4 +61,60 @@ async function updatePassword(id, password) {
   return mapUser(result.rows[0]);
 }
 
-module.exports = { findById, findByEmail, create, updateName, updatePassword };
+async function issuePasswordReset(userId, codeHash) {
+  const result = await pool.query(
+    `UPDATE users
+     SET password_reset_code_hash = $2,
+         password_reset_expires_at = NOW() + INTERVAL '10 minutes',
+         password_reset_requested_at = NOW(),
+         password_reset_attempts = 0
+     WHERE id = $1
+       AND (
+         password_reset_requested_at IS NULL
+         OR password_reset_requested_at < NOW() - INTERVAL '1 minute'
+       )
+     RETURNING id`,
+    [userId, codeHash],
+  );
+  return result.rowCount === 1;
+}
+
+async function resetPasswordWithCode(email, codeHash, password) {
+  const result = await pool.query(
+    `UPDATE users
+     SET password = $3,
+         password_changed_at = NOW(),
+         password_reset_code_hash = NULL,
+         password_reset_expires_at = NULL,
+         password_reset_requested_at = NULL,
+         password_reset_attempts = 0
+     WHERE email = $1
+       AND password_reset_code_hash = $2
+       AND password_reset_expires_at > NOW()
+       AND password_reset_attempts < 5
+     RETURNING id`,
+    [email, codeHash, password],
+  );
+  if (result.rowCount === 1) return true;
+
+  await pool.query(
+    `UPDATE users
+     SET password_reset_attempts = password_reset_attempts + 1
+     WHERE email = $1
+       AND password_reset_code_hash IS NOT NULL
+       AND password_reset_expires_at > NOW()
+       AND password_reset_attempts < 5`,
+    [email],
+  );
+  return false;
+}
+
+module.exports = {
+  findById,
+  findByEmail,
+  create,
+  updateName,
+  updatePassword,
+  issuePasswordReset,
+  resetPasswordWithCode,
+};

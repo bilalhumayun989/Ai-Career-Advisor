@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/home_banner_ad.dart';
 import '../widgets/primary_button.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -288,35 +289,41 @@ class _HomeScreenState extends State<HomeScreen> {
             ? _dashboardOverview(displayName)
             : _accountPage(displayName),
       ),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Container(
-          height: 76,
-          decoration: BoxDecoration(
-            color: const Color(0xFFFCFAFF),
-            border: Border(
-              top: BorderSide(color: AppTheme.border.withValues(alpha: .8)),
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const HomeBannerAd(),
+          SafeArea(
+            top: false,
+            child: Container(
+              height: 76,
+              decoration: BoxDecoration(
+                color: const Color(0xFFFCFAFF),
+                border: Border(
+                  top: BorderSide(color: AppTheme.border.withValues(alpha: .8)),
+                ),
+              ),
+              child: Row(
+                children: [
+                  _BottomNavItem(
+                    icon: Icons.home_outlined,
+                    selectedIcon: Icons.home_rounded,
+                    label: 'Home',
+                    selected: _tab == 0,
+                    onTap: () => setState(() => _tab = 0),
+                  ),
+                  _BottomNavItem(
+                    icon: Icons.person_outline_rounded,
+                    selectedIcon: Icons.person_rounded,
+                    label: 'Account',
+                    selected: _tab == 1,
+                    onTap: () => setState(() => _tab = 1),
+                  ),
+                ],
+              ),
             ),
           ),
-          child: Row(
-            children: [
-              _BottomNavItem(
-                icon: Icons.home_outlined,
-                selectedIcon: Icons.home_rounded,
-                label: 'Home',
-                selected: _tab == 0,
-                onTap: () => setState(() => _tab = 0),
-              ),
-              _BottomNavItem(
-                icon: Icons.person_outline_rounded,
-                selectedIcon: Icons.person_rounded,
-                label: 'Account',
-                selected: _tab == 1,
-                onTap: () => setState(() => _tab = 1),
-              ),
-            ],
-          ),
-        ),
+        ],
       ),
     );
   }

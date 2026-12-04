@@ -35,6 +35,24 @@ class ApiService {
     });
   }
 
+  Future<Map<String, dynamic>> requestPasswordReset({required String email}) {
+    return _post('/api/auth/forgot-password', {'email': email});
+  }
+
+  Future<Map<String, dynamic>> resetPassword({
+    required String email,
+    required String code,
+    required String password,
+    required String confirmPassword,
+  }) {
+    return _post('/api/auth/reset-password', {
+      'email': email,
+      'code': code,
+      'password': password,
+      'confirmPassword': confirmPassword,
+    });
+  }
+
   Future<Map<String, dynamic>> login({
     required String email,
     required String password,

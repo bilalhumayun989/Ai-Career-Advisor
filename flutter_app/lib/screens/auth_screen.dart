@@ -16,9 +16,12 @@ class _AuthScreenState extends State<AuthScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   final _confirmPassword = TextEditingController();
+  final _resetCode = TextEditingController();
   final _api = ApiService();
 
   bool _signup = false;
+  bool _forgotPassword = false;
+  bool _resetCodeSent = false;
   bool _showPassword = false;
   bool _loading = false;
   String? _message;
@@ -27,8 +30,21 @@ class _AuthScreenState extends State<AuthScreen> {
   void _setMode(bool signup) {
     setState(() {
       _signup = signup;
+      _forgotPassword = false;
+      _resetCodeSent = false;
       _message = null;
       _showPassword = false;
+    });
+  }
+
+  void _startPasswordReset() {
+    setState(() {
+      _forgotPassword = true;
+      _resetCodeSent = false;
+      _resetCode.clear();
+      _password.clear();
+      _confirmPassword.clear();
+      _message = null;
     });
   }
 
@@ -38,6 +54,7 @@ class _AuthScreenState extends State<AuthScreen> {
     _email.dispose();
     _password.dispose();
     _confirmPassword.dispose();
+    _resetCode.dispose();
     super.dispose();
   }
 
@@ -49,7 +66,38 @@ class _AuthScreenState extends State<AuthScreen> {
     });
 
     try {
-      if (_signup) {
+      if (_forgotPassword && !_resetCodeSent) {
+        final response = await _api.requestPasswordReset(
+          email: _email.text.trim(),
+        );
+        if (!mounted) return;
+        setState(() {
+          _resetCodeSent = true;
+          _message =
+              response['message']?.toString() ??
+              'If an account exists for that email, a reset code will be sent.';
+          _messageIsSuccess = true;
+        });
+      } else if (_forgotPassword) {
+        final response = await _api.resetPassword(
+          email: _email.text.trim(),
+          code: _resetCode.text.trim(),
+          password: _password.text,
+          confirmPassword: _confirmPassword.text,
+        );
+        if (!mounted) return;
+        setState(() {
+          _forgotPassword = false;
+          _resetCodeSent = false;
+          _resetCode.clear();
+          _password.clear();
+          _confirmPassword.clear();
+          _message =
+              response['message']?.toString() ??
+              'Password reset. Sign in with your new password.';
+          _messageIsSuccess = true;
+        });
+      } else if (_signup) {
         final response = await _api.signup(
           name: _name.text.trim(),
           email: _email.text.trim(),
@@ -85,6 +133,8 @@ class _AuthScreenState extends State<AuthScreen> {
         setState(() {
           _message = _signup
               ? 'Could not complete account creation. Please try again.'
+              : _forgotPassword
+              ? 'Could not complete the password reset. Please try again.'
               : 'Sign-in failed unexpectedly. Please try again.';
           _messageIsSuccess = false;
         });
@@ -135,6 +185,12 @@ class _AuthScreenState extends State<AuthScreen> {
           return 'Passwords do not match';
         }
         if (value == null || value.isEmpty) return 'Enter your password';
+        if (!confirmation &&
+            _forgotPassword &&
+            _resetCodeSent &&
+            value.length < 8) {
+          return 'Use at least 8 characters for your new password';
+        }
         return null;
       },
     );
@@ -194,7 +250,11 @@ class _AuthScreenState extends State<AuthScreen> {
                       ),
                       const SizedBox(height: 15),
                       Text(
-                        _signup ? 'Create your account' : 'Welcome back',
+                        _forgotPassword
+                            ? 'Reset your password'
+                            : _signup
+                                ? 'Create your account'
+                                : 'Welcome back',
                         textAlign: TextAlign.center,
                         style: const TextStyle(
                           color: AppTheme.ink,
@@ -205,9 +265,13 @@ class _AuthScreenState extends State<AuthScreen> {
                       ),
                       const SizedBox(height: 5),
                       Text(
-                        _signup
-                            ? 'A few details to get started.'
-                            : 'Sign in to continue your career journey.',
+                        _forgotPassword
+                            ? _resetCodeSent
+                                  ? 'Enter the code from your email and choose a new password.'
+                                  : 'We’ll email you a code to reset your password.'
+                            : _signup
+                                ? 'A few details to get started.'
+                                : 'Sign in to continue your career journey.',
                         textAlign: TextAlign.center,
                         style: const TextStyle(
                           color: AppTheme.muted,
@@ -215,13 +279,15 @@ class _AuthScreenState extends State<AuthScreen> {
                         ),
                       ),
                       const SizedBox(height: 20),
-                      _modeSelector(),
-                      const SizedBox(height: 18),
+                      if (!_forgotPassword) ...[
+                        _modeSelector(),
+                        const SizedBox(height: 18),
+                      ],
                       Form(
                         key: _formKey,
                         child: Column(
                           children: [
-                            if (_signup) ...[
+                            if (_signup && !_forgotPassword) ...[
                               TextFormField(
                                 controller: _name,
                                 textCapitalization: TextCapitalization.words,
@@ -258,15 +324,47 @@ class _AuthScreenState extends State<AuthScreen> {
                                       ? 'Enter a valid email'
                                       : null,
                             ),
-                            const SizedBox(height: 13),
-                            _passwordInput(confirmation: false),
-                            if (_signup) ...[
+                            if (_forgotPassword && _resetCodeSent) ...[
+                              const SizedBox(height: 13),
+                              TextFormField(
+                                controller: _resetCode,
+                                keyboardType: TextInputType.number,
+                                maxLength: 8,
+                                decoration: _fieldDecoration(
+                                  '8-digit reset code',
+                                  Icons.mark_email_read_outlined,
+                                ).copyWith(counterText: ''),
+                                validator: (value) =>
+                                    value == null ||
+                                        !RegExp(
+                                          r'^\d{8}$',
+                                        ).hasMatch(value.trim())
+                                    ? 'Enter the 8-digit code from your email'
+                                    : null,
+                              ),
+                              const SizedBox(height: 13),
+                              _passwordInput(confirmation: false),
                               const SizedBox(height: 13),
                               _passwordInput(confirmation: true),
+                            ] else if (!_forgotPassword) ...[
+                              const SizedBox(height: 13),
+                              _passwordInput(confirmation: false),
+                              if (_signup) ...[
+                                const SizedBox(height: 13),
+                                _passwordInput(confirmation: true),
+                              ],
                             ],
                           ],
                         ),
                       ),
+                      if (!_signup && !_forgotPassword)
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(
+                            onPressed: _loading ? null : _startPasswordReset,
+                            child: const Text('Forgot password?'),
+                          ),
+                        ),
                       if (_message != null) ...[
                         const SizedBox(height: 12),
                         Align(
@@ -307,7 +405,13 @@ class _AuthScreenState extends State<AuthScreen> {
                                   ),
                                 )
                               : Text(
-                                  _signup ? 'Create account' : 'Sign in',
+                                  _forgotPassword
+                                      ? _resetCodeSent
+                                            ? 'Reset password'
+                                            : 'Send reset code'
+                                      : _signup
+                                      ? 'Create account'
+                                      : 'Sign in',
                                   style: const TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w700,
@@ -315,6 +419,13 @@ class _AuthScreenState extends State<AuthScreen> {
                                 ),
                         ),
                       ),
+                      if (_forgotPassword)
+                        Center(
+                          child: TextButton(
+                            onPressed: _loading ? null : () => _setMode(false),
+                            child: const Text('Back to sign in'),
+                          ),
+                        ),
                     ],
                   ),
                 ),
